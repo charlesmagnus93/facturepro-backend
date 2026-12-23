@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, HTTPException
 
 from fastapi.responses import Response
 
@@ -9,6 +9,8 @@ from app.db.session import get_db
 from app.models.user import User
 
 from app.core.dependencies import get_current_user
+
+from app.core.exceptions import InvalidPaymentError, NotFoundError
 
 from app.schemas.invoice import InvoiceCreate, InvoiceResponse, InvoicePayment
 
@@ -64,9 +66,19 @@ def pay_invoice(
     current_user: User = Depends(get_current_user),
 ):
 
-    invoice = register_invoice_payment(
-        db=db, invoice_id=invoice_id, user_id=current_user.id, amount=payload.amount
-    )
+    try:
+
+        invoice = register_invoice_payment(
+            db=db, invoice_id=invoice_id, user_id=current_user.id, amount=payload.amount
+        )
+
+    except NotFoundError as e:
+
+        raise HTTPException(status_code=404, detail=str(e))
+
+    except InvalidPaymentError as e:
+
+        raise HTTPException(status_code=409, detail=str(e))
 
     return {
         "message": "Payment registered",

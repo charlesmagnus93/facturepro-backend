@@ -9,6 +9,7 @@ from sqlalchemy import (
     ForeignKey,
     Enum,
     Numeric,
+    UniqueConstraint,
 )
 
 from sqlalchemy.orm import relationship
@@ -21,9 +22,16 @@ from app.enums.invoice_status import InvoiceStatus
 class Invoice(Base):
     __tablename__ = "invoices"
 
+    # La numérotation est propre à chaque compte, pas à toute la base.
+    __table_args__ = (
+        UniqueConstraint(
+            "user_id", "invoice_number", name="uq_invoices_user_id_invoice_number"
+        ),
+    )
+
     id = Column(Integer, primary_key=True, index=True)
 
-    invoice_number = Column(String, unique=True, nullable=False)
+    invoice_number = Column(String, nullable=False)
 
     total_amount = Column(Float, default=0)
 

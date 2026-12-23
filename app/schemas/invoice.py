@@ -1,6 +1,6 @@
-from typing import List
+from typing import List, Optional
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from app.enums.invoice_status import InvoiceStatus
 
@@ -41,6 +41,8 @@ class InvoiceResponse(BaseModel):
 
     total_amount: float
 
+    amount_paid: Optional[float]
+
     status: InvoiceStatus
 
     items: List[InvoiceItemResponse]
@@ -50,4 +52,4 @@ class InvoiceResponse(BaseModel):
 
 
 class InvoicePayment(BaseModel):
-    amount: float
+    amount: float = Field(gt=0, allow_inf_nan=False)

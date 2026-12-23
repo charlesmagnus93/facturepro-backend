@@ -39,3 +39,13 @@ Revenir en arrière:
 ```bash
 alembic downgrade base
 ```
+
+## Tests
+
+Les tests vident leur base : utilisez une base dédiée, dont le nom finit par `_test`.
+
+```bash
+docker compose exec db createdb -U admin facturepro_test
+pip install -r requirements-dev.txt
+python -m pytest
+```

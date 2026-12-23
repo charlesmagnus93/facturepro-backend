@@ -7,7 +7,7 @@ from app.models.invoice_item import InvoiceItem
 
 from app.repositories.invoice_repository import (
     create_invoice,
-    create_invoice_item,
+    get_invoice_for_update,
     get_invoices,
     update_invoice,
 )
@@ -16,6 +16,8 @@ from app.repositories.client_repository import get_client_by_id
 
 
 from app.utils.invoice import generate_invoice_number
+
+from app.core.exceptions import InvalidPaymentError, NotFoundError
 
 from app.enums.invoice_status import InvoiceStatus
 
@@ -31,39 +33,27 @@ def create_new_invoice(db: Session, user_id: int, payload):
     if not client:
         raise Exception("Client not found")
 
+    items = [
+        InvoiceItem(
+            description=item.description,
+            quantity=item.quantity,
+            unit_price=item.unit_price,
+            total_price=item.quantity * item.unit_price,
+        )
+        for item in payload.items
+    ]
+
+    # Facture et lignes sont enregistrées en une seule transaction.
     invoice = Invoice(
         invoice_number=generate_invoice_number(db, user_id),
         user_id=user_id,
         client_id=payload.client_id,
         status=InvoiceStatus.PENDING,
+        items=items,
+        total_amount=sum(item.total_price for item in items),
     )
 
-    invoice = create_invoice(db, invoice)
-
-    total_amount = 0
-
-    for item in payload.items:
-
-        total_price = item.quantity * item.unit_price
-
-        invoice_item = InvoiceItem(
-            description=item.description,
-            quantity=item.quantity,
-            unit_price=item.unit_price,
-            total_price=total_price,
-            invoice_id=invoice.id,
-        )
-
-        create_invoice_item(db, invoice_item)
-
-        total_amount += total_price
-
-    invoice.total_amount = total_amount
-
-    db.commit()
-    db.refresh(invoice)
-
-    return invoice
+    return create_invoice(db, invoice)
 
 
 def list_invoices(db: Session, user_id: int):
@@ -85,20 +75,37 @@ def generate_invoice_pdf_service(db: Session, invoice_id: int, user_id: int):
 
 def register_invoice_payment(db: Session, invoice_id: int, user_id: int, amount: float):
 
-    invoice = get_invoice_by_id(db, invoice_id, user_id)
+    invoice = get_invoice_for_update(db, invoice_id, user_id)
 
     if not invoice:
-        raise Exception("Invoice not found")
+        raise NotFoundError("Facture introuvable.")
 
-    invoice.amount_paid += amount
+    if invoice.status == InvoiceStatus.CANCELLED:
+        raise InvalidPaymentError("Cette facture est annulée.")
 
-    if invoice.amount_paid >= invoice.total_amount:
+    already_paid = invoice.amount_paid or 0
+    remaining = round((invoice.total_amount or 0) - already_paid, 2)
+
+    if remaining <= 0:
+        raise InvalidPaymentError("Cette facture est déjà payée.")
+
+    if round(amount, 2) <= 0:
+        raise InvalidPaymentError("Le montant doit être supérieur à zéro.")
+
+    if round(amount, 2) > remaining:
+        raise InvalidPaymentError(
+            f"Le montant dépasse le reste à payer ({remaining:.2f} FCFA)."
+        )
+
+    invoice.amount_paid = round(already_paid + amount, 2)
+
+    if invoice.amount_paid >= round(invoice.total_amount, 2):
 
         invoice.status = InvoiceStatus.PAID
 
         invoice.paid_at = datetime.utcnow()
 
-    elif invoice.amount_paid > 0:
+    else:
 
         invoice.status = InvoiceStatus.PARTIALLY_PAID
 

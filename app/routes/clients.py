@@ -8,6 +8,8 @@ from app.models.user import User
 
 from app.core.dependencies import get_current_user
 
+from app.core.exceptions import ClientHasInvoicesError, NotFoundError
+
 from app.schemas.client import ClientCreate, ClientResponse
 
 from app.services.client_service import create_new_client, list_clients, remove_client
@@ -48,6 +50,10 @@ def delete(
 
         return {"message": "Client deleted"}
 
-    except Exception as e:
+    except NotFoundError as e:
 
         raise HTTPException(status_code=404, detail=str(e))
+
+    except ClientHasInvoicesError as e:
+
+        raise HTTPException(status_code=409, detail=str(e))

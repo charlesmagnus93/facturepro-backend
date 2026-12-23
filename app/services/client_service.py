@@ -1,5 +1,11 @@
 from sqlalchemy.orm import Session
 
+from sqlalchemy.exc import IntegrityError
+
+from app.core.exceptions import ClientHasInvoicesError, NotFoundError
+
+from app.repositories.invoice_repository import client_has_invoices
+
 from app.repositories.client_repository import (
     create_client,
     get_clients,
@@ -21,8 +27,18 @@ def remove_client(db: Session, client_id: int, user_id: int):
     client = get_client_by_id(db, client_id, user_id)
 
     if not client:
-        raise Exception("Client not found")
+        raise NotFoundError("Client introuvable.")
 
-    delete_client(db, client)
+    message = "Ce client a des factures : il ne peut pas être supprimé."
+
+    if client_has_invoices(db, client_id):
+        raise ClientHasInvoicesError(message)
+
+    try:
+        delete_client(db, client)
+    except IntegrityError:
+        # Une facture a été créée entre la vérification et la suppression.
+        db.rollback()
+        raise ClientHasInvoicesError(message)
 
     return True
