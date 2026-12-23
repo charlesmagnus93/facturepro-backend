@@ -69,11 +69,12 @@ def add_client(api: TestClient) -> int:
     return api.post("/clients/", json={"name": "Client"}).json()["id"]
 
 
-def add_invoice(api: TestClient, client_id: int, unit_price: float = 5000):
+def add_invoice(api: TestClient, client_id: int, unit_price: float = 5000, **fields):
     return api.post(
         "/invoices/",
         json={
             "client_id": client_id,
+            **fields,
             "items": [
                 {"description": "Service", "quantity": 2, "unit_price": unit_price}
             ],

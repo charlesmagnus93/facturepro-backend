@@ -19,5 +19,7 @@ class User(Base):
     company_phone = Column(String, nullable=True)
     company_email = Column(String, nullable=True)
     company_logo_url = Column(String, nullable=True)
+    company_nif = Column(String, nullable=True)
+    company_rccm = Column(String, nullable=True)
 
     clients = relationship("Client", back_populates="owner", cascade="all, delete")

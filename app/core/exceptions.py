@@ -6,5 +6,9 @@ class InvalidPaymentError(Exception):
     """Le paiement demandé n'est pas acceptable pour cette facture."""
 
 
+class DuplicateInvoiceNumberError(Exception):
+    """Le compte a déjà une facture portant ce numéro."""
+
+
 class ClientHasInvoicesError(Exception):
     """Le client est lié à des factures et ne peut pas être supprimé."""

@@ -10,13 +10,18 @@ from app.models.user import User
 
 from app.core.dependencies import get_current_user
 
-from app.core.exceptions import InvalidPaymentError, NotFoundError
+from app.core.exceptions import (
+    DuplicateInvoiceNumberError,
+    InvalidPaymentError,
+    NotFoundError,
+)
 
 from app.schemas.invoice import InvoiceCreate, InvoiceResponse, InvoicePayment
 
 from app.services.invoice_service import (
     create_new_invoice,
     list_invoices,
+    list_unpaid_invoices,
     generate_invoice_pdf_service,
     register_invoice_payment,
 )
@@ -31,7 +36,13 @@ def create(
     current_user: User = Depends(get_current_user),
 ):
 
-    return create_new_invoice(db=db, user_id=current_user.id, payload=payload)
+    try:
+
+        return create_new_invoice(db=db, user_id=current_user.id, payload=payload)
+
+    except DuplicateInvoiceNumberError as e:
+
+        raise HTTPException(status_code=409, detail=str(e))
 
 
 @router.get("/", response_model=list[InvoiceResponse])
@@ -40,6 +51,14 @@ def get_all(
 ):
 
     return list_invoices(db, current_user.id)
+
+
+@router.get("/unpaid", response_model=list[InvoiceResponse])
+def get_unpaid(
+    db: Session = Depends(get_db), current_user: User = Depends(get_current_user)
+):
+
+    return list_unpaid_invoices(db, current_user.id)
 
 
 @router.get("/{invoice_id}/pdf")

@@ -1,6 +1,8 @@
-from sqlalchemy.orm import Session, joinedload
+from sqlalchemy.orm import Session, joinedload, selectinload
 
 from app.models.invoice import Invoice
+
+from app.enums.invoice_status import InvoiceStatus
 
 
 def create_invoice(db: Session, invoice: Invoice):
@@ -14,7 +16,38 @@ def create_invoice(db: Session, invoice: Invoice):
 
 def get_invoices(db: Session, user_id: int):
 
-    return db.query(Invoice).filter(Invoice.user_id == user_id).all()
+    return (
+        db.query(Invoice)
+        .options(joinedload(Invoice.client), selectinload(Invoice.items))
+        .filter(Invoice.user_id == user_id)
+        .order_by(Invoice.id.desc())
+        .all()
+    )
+
+
+def get_unpaid_invoices(db: Session, user_id: int):
+    """Factures à encaisser, les plus en retard d'abord, sans échéance à la fin."""
+
+    return (
+        db.query(Invoice)
+        .options(joinedload(Invoice.client), selectinload(Invoice.items))
+        .filter(
+            Invoice.user_id == user_id,
+            Invoice.status.notin_([InvoiceStatus.PAID, InvoiceStatus.CANCELLED]),
+        )
+        .order_by(Invoice.due_date.asc().nulls_last(), Invoice.id)
+        .all()
+    )
+
+
+def invoice_number_exists(db: Session, user_id: int, invoice_number: str) -> bool:
+
+    return (
+        db.query(Invoice.id)
+        .filter(Invoice.user_id == user_id, Invoice.invoice_number == invoice_number)
+        .first()
+        is not None
+    )
 
 
 def get_invoice_by_id(db: Session, invoice_id: int, user_id: int):

@@ -1,5 +1,4 @@
 import os
-from datetime import datetime
 
 from jinja2 import Environment, FileSystemLoader
 from weasyprint import HTML
@@ -16,19 +15,16 @@ def generate_invoice_pdf(invoice):
     owner = invoice.owner
     client = invoice.client
 
-    date_str = (
-        invoice.created_at.strftime("%d/%m/%Y")
-        if invoice.created_at
-        else datetime.utcnow().strftime("%d/%m/%Y")
-    )
-
     html_content = template.render(
         company_name=owner.company_name or owner.full_name,
         company_address=owner.company_address or "",
         company_phone=owner.company_phone or "",
         company_email=owner.company_email or "",
+        company_nif=owner.company_nif or "",
+        company_rccm=owner.company_rccm or "",
         invoice_number=invoice.invoice_number,
-        date=date_str,
+        date=invoice.issue_date.strftime("%d/%m/%Y"),
+        due_date=invoice.due_date.strftime("%d/%m/%Y") if invoice.due_date else "",
         status=invoice.status.value if hasattr(invoice.status, "value") else invoice.status,
         client_name=client.name,
         client_address=client.address or "",

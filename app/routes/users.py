@@ -16,6 +16,8 @@ class CompanyProfileUpdate(BaseModel):
     company_phone: Optional[str] = None
     company_email: Optional[str] = None
     company_logo_url: Optional[str] = None
+    company_nif: Optional[str] = None
+    company_rccm: Optional[str] = None
 
 
 @router.get("/me")
@@ -30,6 +32,8 @@ def get_me(current_user: User = Depends(get_current_user)):
         "company_phone": current_user.company_phone,
         "company_email": current_user.company_email,
         "company_logo_url": current_user.company_logo_url,
+        "company_nif": current_user.company_nif,
+        "company_rccm": current_user.company_rccm,
     }
 
 
@@ -49,6 +53,10 @@ def update_company_profile(
         current_user.company_email = payload.company_email
     if payload.company_logo_url is not None:
         current_user.company_logo_url = payload.company_logo_url
+    if payload.company_nif is not None:
+        current_user.company_nif = payload.company_nif
+    if payload.company_rccm is not None:
+        current_user.company_rccm = payload.company_rccm
 
     db.commit()
     db.refresh(current_user)
@@ -60,4 +68,6 @@ def update_company_profile(
         "company_phone": current_user.company_phone,
         "company_email": current_user.company_email,
         "company_logo_url": current_user.company_logo_url,
+        "company_nif": current_user.company_nif,
+        "company_rccm": current_user.company_rccm,
     }

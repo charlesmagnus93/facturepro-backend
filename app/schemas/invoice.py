@@ -1,6 +1,7 @@
+from datetime import date
 from typing import List, Optional
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 
 from app.enums.invoice_status import InvoiceStatus
 
@@ -17,6 +18,30 @@ class InvoiceCreate(BaseModel):
     client_id: int
 
     items: List[InvoiceItemCreate]
+
+    # Numéro d'une facture déjà émise ailleurs ; sinon FacturePro le génère.
+    invoice_number: Optional[str] = Field(default=None, min_length=1, max_length=50)
+
+    issue_date: Optional[date] = None
+
+    due_date: Optional[date] = None
+
+    @model_validator(mode="after")
+    def due_date_follows_issue_date(self):
+        if self.due_date and self.due_date < (self.issue_date or date.today()):
+            raise ValueError("L'échéance ne peut pas précéder la date de la facture.")
+        return self
+
+
+class InvoiceClient(BaseModel):
+    id: int
+
+    name: str
+
+    phone: Optional[str]
+
+    class Config:
+        from_attributes = True
 
 
 class InvoiceItemResponse(BaseModel):
@@ -43,7 +68,17 @@ class InvoiceResponse(BaseModel):
 
     amount_paid: Optional[float]
 
+    remaining: float
+
     status: InvoiceStatus
+
+    issue_date: date
+
+    due_date: Optional[date]
+
+    days_late: int
+
+    client: InvoiceClient
 
     items: List[InvoiceItemResponse]
 

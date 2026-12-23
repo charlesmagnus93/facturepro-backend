@@ -1,7 +1,8 @@
-from datetime import datetime
+from datetime import date, datetime
 
 from sqlalchemy import (
     Column,
+    Date,
     Integer,
     String,
     Float,
@@ -39,6 +40,11 @@ class Invoice(Base):
 
     created_at = Column(DateTime, default=datetime.utcnow)
 
+    # Date portée sur la facture, qui peut avoir été émise avant sa saisie ici.
+    issue_date = Column(Date, default=date.today, nullable=False)
+
+    due_date = Column(Date, nullable=True)
+
     client_id = Column(Integer, ForeignKey("clients.id"), nullable=False)
 
     user_id = Column(Integer, ForeignKey("users.id"), nullable=False)
@@ -52,3 +58,18 @@ class Invoice(Base):
     owner = relationship("User")
 
     items = relationship("InvoiceItem", back_populates="invoice", cascade="all, delete")
+
+    @property
+    def remaining(self) -> float:
+        return round((self.total_amount or 0) - (self.amount_paid or 0), 2)
+
+    @property
+    def days_late(self) -> int:
+        """Jours écoulés depuis l'échéance, 0 si rien n'est en retard."""
+        if (
+            self.due_date is None
+            or self.remaining <= 0
+            or self.status == InvoiceStatus.CANCELLED
+        ):
+            return 0
+        return max(0, (date.today() - self.due_date).days)

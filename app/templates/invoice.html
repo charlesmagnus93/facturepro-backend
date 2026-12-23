@@ -227,7 +227,9 @@
             <div class="company-details">
                 {% if company_address %}{{ company_address }}<br>{% endif %}
                 {% if company_phone %}Tel: {{ company_phone }}<br>{% endif %}
-                {% if company_email %}{{ company_email }}{% endif %}
+                {% if company_email %}{{ company_email }}<br>{% endif %}
+                {% if company_nif %}NIF: {{ company_nif }}<br>{% endif %}
+                {% if company_rccm %}RCCM: {{ company_rccm }}{% endif %}
             </div>
         </div>
 
@@ -235,6 +237,7 @@
             <div class="invoice-title">FACTURE</div>
             <div class="invoice-number">N° {{ invoice_number }}</div>
             <div class="invoice-date">Date: {{ date }}</div>
+            {% if due_date %}<div class="invoice-date">Echeance: {{ due_date }}</div>{% endif %}
             {% if status == "paid" %}
                 <span class="status-badge status-paid">PAYEE</span>
             {% elif status == "partially_paid" %}

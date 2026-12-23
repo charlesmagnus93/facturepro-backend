@@ -1,6 +1,6 @@
 from sqlalchemy.orm import Session
 
-from datetime import datetime
+from datetime import date, datetime
 
 from app.models.invoice import Invoice
 from app.models.invoice_item import InvoiceItem
@@ -9,15 +9,21 @@ from app.repositories.invoice_repository import (
     create_invoice,
     get_invoice_for_update,
     get_invoices,
+    get_unpaid_invoices,
+    invoice_number_exists,
     update_invoice,
 )
 
 from app.repositories.client_repository import get_client_by_id
 
 
-from app.utils.invoice import generate_invoice_number
+from app.utils.invoice import generate_invoice_number, lock_account
 
-from app.core.exceptions import InvalidPaymentError, NotFoundError
+from app.core.exceptions import (
+    DuplicateInvoiceNumberError,
+    InvalidPaymentError,
+    NotFoundError,
+)
 
 from app.enums.invoice_status import InvoiceStatus
 
@@ -43,9 +49,22 @@ def create_new_invoice(db: Session, user_id: int, payload):
         for item in payload.items
     ]
 
+    lock_account(db, user_id)
+
+    invoice_number = (payload.invoice_number or "").strip()
+
+    if not invoice_number:
+        invoice_number = generate_invoice_number(db, user_id)
+    elif invoice_number_exists(db, user_id, invoice_number):
+        raise DuplicateInvoiceNumberError(
+            f"Vous avez déjà une facture n° {invoice_number}."
+        )
+
     # Facture et lignes sont enregistrées en une seule transaction.
     invoice = Invoice(
-        invoice_number=generate_invoice_number(db, user_id),
+        invoice_number=invoice_number,
+        issue_date=payload.issue_date or date.today(),
+        due_date=payload.due_date,
         user_id=user_id,
         client_id=payload.client_id,
         status=InvoiceStatus.PENDING,
@@ -59,6 +78,11 @@ def create_new_invoice(db: Session, user_id: int, payload):
 def list_invoices(db: Session, user_id: int):
 
     return get_invoices(db, user_id)
+
+
+def list_unpaid_invoices(db: Session, user_id: int):
+
+    return get_unpaid_invoices(db, user_id)
 
 
 def generate_invoice_pdf_service(db: Session, invoice_id: int, user_id: int):
