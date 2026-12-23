@@ -3,7 +3,43 @@
 <html lang="fr">
 <head>
     <meta charset="utf-8">
+    <title>Facture {{ invoice_number }}</title>
     <style>
+        @font-face {
+            font-family: "Archivo";
+            font-weight: 700;
+            src: url("fonts/archivo-latin-700-normal.woff2");
+        }
+
+        @font-face {
+            font-family: "Public Sans";
+            font-weight: 400;
+            src: url("fonts/public-sans-latin-400-normal.woff2");
+        }
+
+        @font-face {
+            font-family: "Public Sans";
+            font-weight: 600;
+            src: url("fonts/public-sans-latin-600-normal.woff2");
+        }
+
+        @page {
+            size: A4;
+            margin: 18mm 18mm 22mm;
+
+            @bottom-left {
+                content: string(company) ", facture " string(number);
+                font: 8.5pt "Public Sans", "DejaVu Sans", sans-serif;
+                color: #56625c;
+            }
+
+            @bottom-right {
+                content: "Page " counter(page) " sur " counter(pages);
+                font: 8.5pt "Public Sans", "DejaVu Sans", sans-serif;
+                color: #56625c;
+            }
+        }
+
         * {
             margin: 0;
             padding: 0;
@@ -11,269 +47,201 @@
         }
 
         body {
-            font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
-            color: #1e293b;
-            font-size: 13px;
+            font-family: "Public Sans", "DejaVu Sans", sans-serif;
+            font-feature-settings: "tnum", "lnum";
+            color: #17211d;
+            font-size: 10pt;
             line-height: 1.5;
-            padding: 50px;
+        }
+
+        .header,
+        .parties {
+            display: flex;
+            justify-content: space-between;
+            gap: 12mm;
         }
 
         .header {
-            display: flex;
-            justify-content: space-between;
-            align-items: flex-start;
-            margin-bottom: 50px;
+            padding-bottom: 7mm;
+            border-bottom: 1pt solid #17211d;
         }
 
-        .company-info {
-            max-width: 55%;
+        .parties {
+            padding: 7mm 0 10mm;
+        }
+
+        .company-name,
+        .invoice-title,
+        .client-name {
+            font-family: "Archivo", "DejaVu Sans", sans-serif;
+            font-weight: 700;
+            line-height: 1.2;
         }
 
         .company-name {
-            font-size: 22px;
-            font-weight: 700;
-            color: #1e40af;
-            margin-bottom: 8px;
-        }
-
-        .company-details {
-            color: #64748b;
-            font-size: 11px;
-            line-height: 1.7;
-        }
-
-        .invoice-meta {
-            text-align: right;
+            font-size: 18pt;
+            color: #0f4c3a;
+            margin-bottom: 2mm;
+            string-set: company content();
         }
 
         .invoice-title {
-            font-size: 28px;
-            font-weight: 700;
-            color: #1e293b;
-            margin-bottom: 8px;
+            font-size: 18pt;
         }
 
         .invoice-number {
-            font-size: 12px;
-            color: #64748b;
-            margin-bottom: 4px;
-        }
-
-        .invoice-date {
-            font-size: 12px;
-            color: #64748b;
-        }
-
-        .separator {
-            border: none;
-            border-top: 1px solid #e2e8f0;
-            margin: 30px 0;
-        }
-
-        .client-section {
-            margin-bottom: 40px;
-        }
-
-        .section-label {
-            font-size: 10px;
-            font-weight: 600;
-            color: #94a3b8;
-            text-transform: uppercase;
-            letter-spacing: 1px;
-            margin-bottom: 8px;
+            string-set: number content();
         }
 
         .client-name {
-            font-size: 15px;
-            font-weight: 600;
-            color: #1e293b;
-            margin-bottom: 4px;
+            font-size: 13pt;
+            margin-bottom: 1mm;
         }
 
-        .client-details {
-            color: #64748b;
-            font-size: 12px;
-            line-height: 1.7;
-        }
-
-        table {
-            width: 100%;
-            border-collapse: collapse;
-            margin-bottom: 30px;
-        }
-
-        thead tr {
-            background: #1e40af;
-        }
-
-        th {
-            color: #ffffff;
-            font-size: 11px;
-            font-weight: 600;
-            text-transform: uppercase;
-            letter-spacing: 0.5px;
-            padding: 12px 16px;
-            text-align: left;
-        }
-
-        th:nth-child(2),
-        th:nth-child(3),
-        th:nth-child(4) {
+        .right {
             text-align: right;
         }
 
-        td {
-            padding: 12px 16px;
-            font-size: 12px;
-            border-bottom: 1px solid #f1f5f9;
+        .soft {
+            color: #56625c;
         }
 
-        td:nth-child(2),
-        td:nth-child(3),
-        td:nth-child(4) {
-            text-align: right;
-        }
-
-        tbody tr:nth-child(even) {
-            background: #f8fafc;
-        }
-
-        .totals {
-            display: flex;
-            justify-content: flex-end;
-            margin-bottom: 40px;
-        }
-
-        .totals-box {
-            width: 280px;
-        }
-
-        .totals-row {
-            display: flex;
-            justify-content: space-between;
-            padding: 8px 0;
-            font-size: 12px;
-            color: #64748b;
-        }
-
-        .totals-row.main {
-            border-top: 2px solid #1e40af;
-            padding-top: 12px;
-            margin-top: 8px;
-        }
-
-        .totals-row.main .label,
-        .totals-row.main .value {
-            font-size: 16px;
-            font-weight: 700;
-            color: #1e40af;
-        }
-
-        .totals-row .label {
-            color: #475569;
-        }
-
-        .totals-row .value {
+        .status {
             font-weight: 600;
-            color: #1e293b;
-        }
-
-        .footer {
-            margin-top: 60px;
-            padding-top: 20px;
-            border-top: 1px solid #e2e8f0;
-            text-align: center;
-        }
-
-        .footer p {
-            font-size: 11px;
-            color: #94a3b8;
-            margin-bottom: 4px;
-        }
-
-        .status-badge {
-            display: inline-block;
-            padding: 4px 12px;
-            border-radius: 20px;
-            font-size: 11px;
-            font-weight: 600;
-            margin-top: 8px;
+            margin-top: 2mm;
         }
 
         .status-paid {
-            background: #dcfce7;
-            color: #166534;
-        }
-
-        .status-pending {
-            background: #fef2f2;
-            color: #991b1b;
-        }
-
-        .status-cancelled {
-            background: #e5e7eb;
-            color: #374151;
+            color: #0f4c3a;
         }
 
         .status-partial {
-            background: #fef9c3;
-            color: #854d0e;
+            color: #855500;
         }
 
-        @page {
-            size: A4;
-            margin: 0;
+        .status-cancelled {
+            color: #b3261e;
+        }
+
+        .dates td {
+            padding-left: 5mm;
+            text-align: right;
+        }
+
+        .items {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        .items th {
+            text-align: right;
+            font-weight: 600;
+            padding: 2mm 0 2mm 5mm;
+            border-bottom: 1pt solid #17211d;
+        }
+
+        .items td {
+            text-align: right;
+            vertical-align: top;
+            padding: 2.5mm 0 2.5mm 5mm;
+            border-bottom: 0.5pt solid #cbd3cd;
+        }
+
+        .items th:first-child,
+        .items td:first-child {
+            text-align: left;
+            padding-left: 0;
+            width: 48%;
+        }
+
+        .items tr,
+        .totals {
+            break-inside: avoid;
+        }
+
+        .totals {
+            width: 88mm;
+            margin: 6mm 0 0 auto;
+            border-collapse: collapse;
+        }
+
+        .totals td {
+            padding: 1.2mm 0;
+        }
+
+        .totals td:last-child {
+            text-align: right;
+        }
+
+        /* Double filet des registres, comme dans l'application. */
+        .totals .main td {
+            border-top: 3pt double #17211d;
+            padding-top: 3mm;
+            font-family: "Archivo", "DejaVu Sans", sans-serif;
+            font-weight: 700;
+            font-size: 14pt;
         }
     </style>
 </head>
 <body>
     <div class="header">
-        <div class="company-info">
+        <div>
             <div class="company-name">{{ company_name }}</div>
-            <div class="company-details">
+            <div class="soft">
                 {% if company_address %}{{ company_address }}<br>{% endif %}
-                {% if company_phone %}Tel: {{ company_phone }}<br>{% endif %}
+                {% if company_phone %}Tél. : {{ company_phone }}<br>{% endif %}
                 {% if company_email %}{{ company_email }}<br>{% endif %}
-                {% if company_nif %}NIF: {{ company_nif }}<br>{% endif %}
-                {% if company_rccm %}RCCM: {{ company_rccm }}{% endif %}
+                {% if company_nif %}NIF : {{ company_nif }}<br>{% endif %}
+                {% if company_rccm %}RCCM : {{ company_rccm }}{% endif %}
             </div>
         </div>
 
-        <div class="invoice-meta">
-            <div class="invoice-title">FACTURE</div>
+        <div class="right">
+            <div class="invoice-title">Facture</div>
             <div class="invoice-number">N° {{ invoice_number }}</div>
-            <div class="invoice-date">Date: {{ date }}</div>
-            {% if due_date %}<div class="invoice-date">Echeance: {{ due_date }}</div>{% endif %}
             {% if status == "paid" %}
-                <span class="status-badge status-paid">PAYEE</span>
+            <div class="status status-paid">Payée</div>
             {% elif status == "partially_paid" %}
-                <span class="status-badge status-partial">PARTIELLEMENT PAYEE</span>
+            <div class="status status-partial">Payée en partie</div>
             {% elif status == "cancelled" %}
-                <span class="status-badge status-cancelled">ANNULEE</span>
-            {% else %}
-                <span class="status-badge status-pending">EN ATTENTE</span>
+            <div class="status status-cancelled">Annulée</div>
             {% endif %}
         </div>
     </div>
 
-    <hr class="separator">
+    <div class="parties">
+        <div>
+            <div class="soft">Facturé à</div>
+            <div class="client-name">{{ client_name }}</div>
+            <div class="soft">
+                {% if client_address %}{{ client_address }}<br>{% endif %}
+                {% if client_phone %}Tél. : {{ client_phone }}<br>{% endif %}
+                {% if client_email %}{{ client_email }}{% endif %}
+            </div>
+        </div>
 
-    <div class="client-section">
-        <div class="section-label">Facturer a</div>
-        <div class="client-name">{{ client_name }}</div>
-        <div class="client-details">
-            {% if client_address %}{{ client_address }}<br>{% endif %}
-            {% if client_phone %}Tel: {{ client_phone }}<br>{% endif %}
-            {% if client_email %}{{ client_email }}{% endif %}
+        <div>
+            <table class="dates">
+                <tr>
+                    <td class="soft">Date de la facture</td>
+                    <td>{{ date }}</td>
+                </tr>
+                {% if due_date %}
+                <tr>
+                    <td class="soft">À payer avant le</td>
+                    <td><strong>{{ due_date }}</strong></td>
+                </tr>
+                {% endif %}
+            </table>
         </div>
     </div>
 
-    <table>
+    <table class="items">
         <thead>
             <tr>
                 <th>Description</th>
-                <th>Quantite</th>
-                <th>Prix Unitaire</th>
+                <th>Quantité</th>
+                <th>Prix unitaire</th>
                 <th>Total</th>
             </tr>
         </thead>
@@ -281,7 +249,7 @@
             {% for item in items %}
             <tr>
                 <td>{{ item.description }}</td>
-                <td>{{ item.quantity }}</td>
+                <td>{{ "{:,}".format(item.quantity).replace(",", "\u00a0") }}</td>
                 <td>{{ amount(item.unit_price) }}</td>
                 <td>{{ amount(item.total_price) }}</td>
             </tr>
@@ -289,41 +257,28 @@
         </tbody>
     </table>
 
-    <div class="totals">
-        <div class="totals-box">
-            {% if amount_paid > 0 %}
-            <div class="totals-row">
-                <span class="label">Sous-total</span>
-                <span class="value">{{ amount(total_amount) }}</span>
-            </div>
-            {% for payment in payments %}
-            <div class="totals-row">
-                <span class="label">Versement du {{ payment.paid_on.strftime("%d/%m/%Y") }}</span>
-                <span class="value">{{ amount(payment.amount) }}</span>
-            </div>
-            {% endfor %}
-            <div class="totals-row">
-                <span class="label">Deja paye</span>
-                <span class="value">{{ amount(amount_paid) }}</span>
-            </div>
-            <div class="totals-row main">
-                <span class="label">Reste a payer</span>
-                <span class="value">{{ amount(total_amount - amount_paid) }}</span>
-            </div>
-            {% else %}
-            <div class="totals-row main">
-                <span class="label">Total</span>
-                <span class="value">{{ amount(total_amount) }}</span>
-            </div>
-            {% endif %}
-        </div>
-    </div>
-
-    <div class="footer">
-        <p>Merci pour votre confiance.</p>
-        {% if company_name %}
-        <p>{{ company_name }} - Genere via FacturePro</p>
+    <table class="totals">
+        {% if payments %}
+        <tr>
+            <td>Total de la facture</td>
+            <td>{{ amount(total_amount) }}</td>
+        </tr>
+        {% for payment in payments %}
+        <tr class="soft">
+            <td>Versement du {{ payment.paid_on.strftime("%d/%m/%Y") }}</td>
+            <td>{{ amount(payment.amount) }}</td>
+        </tr>
+        {% endfor %}
+        <tr class="main">
+            <td>Reste à payer</td>
+            <td>{{ amount(total_amount - amount_paid) }}</td>
+        </tr>
+        {% else %}
+        <tr class="main">
+            <td>Total</td>
+            <td>{{ amount(total_amount) }}</td>
+        </tr>
         {% endif %}
-    </div>
+    </table>
 </body>
 </html>

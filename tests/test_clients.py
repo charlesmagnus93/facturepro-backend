@@ -22,3 +22,20 @@ def test_client_without_invoice_is_deleted(account):
 
 def test_unknown_client(account):
     assert account.delete("/clients/999").status_code == 404
+
+
+def test_client_can_be_corrected(account):
+    client_id = add_client(account)
+
+    response = account.put(f"/clients/{client_id}", json={"name": "Ama", "phone": "90000011"})
+
+    assert response.status_code == 200
+    assert account.get("/clients/").json()[0]["phone"] == "90000011"
+
+
+def test_other_account_cannot_change_a_client(make_account, account):
+    client_id = add_client(account)
+    response = make_account("90000002").put(f"/clients/{client_id}", json={"name": "Pris"})
+
+    assert response.status_code == 404
+    assert account.get("/clients/").json()[0]["name"] == "Client"

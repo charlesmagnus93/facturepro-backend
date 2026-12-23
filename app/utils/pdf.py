@@ -6,7 +6,8 @@ from weasyprint import HTML
 
 TEMPLATES_DIR = os.path.join(os.path.dirname(os.path.dirname(__file__)), "templates")
 
-env = Environment(loader=FileSystemLoader(TEMPLATES_DIR))
+# Les noms et descriptions sont saisis librement : ils sont échappés.
+env = Environment(loader=FileSystemLoader(TEMPLATES_DIR), autoescape=True)
 
 
 def generate_invoice_pdf(invoice):
@@ -36,5 +37,5 @@ def generate_invoice_pdf(invoice):
         amount_paid=invoice.amount_paid or 0,
     )
 
-    pdf = HTML(string=html_content).write_pdf()
+    pdf = HTML(string=html_content, base_url=TEMPLATES_DIR).write_pdf()
     return pdf

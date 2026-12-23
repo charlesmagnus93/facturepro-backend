@@ -11,6 +11,7 @@ from app.repositories.client_repository import (
     get_clients,
     get_client_by_id,
     delete_client,
+    update_client,
 )
 
 
@@ -20,6 +21,16 @@ def create_new_client(db: Session, user_id: int, payload):
 
 def list_clients(db: Session, user_id: int):
     return get_clients(db, user_id)
+
+
+def change_client(db: Session, client_id: int, user_id: int, payload):
+
+    client = get_client_by_id(db, client_id, user_id)
+
+    if not client:
+        raise NotFoundError("Client introuvable.")
+
+    return update_client(db, client, payload)
 
 
 def remove_client(db: Session, client_id: int, user_id: int):

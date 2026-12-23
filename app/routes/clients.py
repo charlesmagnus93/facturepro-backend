@@ -12,7 +12,12 @@ from app.core.exceptions import ClientHasInvoicesError, NotFoundError
 
 from app.schemas.client import ClientCreate, ClientResponse
 
-from app.services.client_service import create_new_client, list_clients, remove_client
+from app.services.client_service import (
+    change_client,
+    create_new_client,
+    list_clients,
+    remove_client,
+)
 
 router = APIRouter(prefix="/clients", tags=["Clients"])
 
@@ -35,6 +40,23 @@ def get_all(
 ):
 
     return list_clients(db, current_user.id)
+
+
+@router.put("/{client_id}", response_model=ClientResponse)
+def update(
+    client_id: int,
+    payload: ClientCreate,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+
+    try:
+
+        return change_client(db, client_id, current_user.id, payload)
+
+    except NotFoundError as e:
+
+        raise HTTPException(status_code=404, detail=str(e))
 
 
 @router.delete("/{client_id}")

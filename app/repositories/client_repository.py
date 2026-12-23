@@ -34,6 +34,17 @@ def get_client_by_id(db: Session, client_id: int, user_id: int):
     )
 
 
+def update_client(db: Session, client, payload):
+
+    for field, value in payload.model_dump().items():
+        setattr(client, field, value)
+
+    db.commit()
+    db.refresh(client)
+
+    return client
+
+
 def delete_client(db: Session, client):
 
     db.delete(client)

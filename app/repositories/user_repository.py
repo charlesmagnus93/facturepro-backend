@@ -1,10 +1,28 @@
+from sqlalchemy import func
+
 from sqlalchemy.orm import Session
 
 from app.models.user import User
 
+from app.utils.phone import phone_variants
+
 
 def get_user_by_phone(db: Session, phone: str):
-    return db.query(User).filter(User.phone == phone).first()
+    """Retrouve le compte, que le numéro soit écrit avec des espaces ou l'indicatif."""
+
+    exact = db.query(User).filter(User.phone == phone).first()
+
+    if exact:
+        return exact
+
+    digits = func.regexp_replace(User.phone, r"\D", "", "g")
+
+    return (
+        db.query(User)
+        .filter(digits.in_(phone_variants(phone)))
+        .order_by(User.id)
+        .first()
+    )
 
 
 def get_user_by_id(db: Session, user_id: int):
