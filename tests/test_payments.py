@@ -77,9 +77,10 @@ def test_invoice_with_payment_cannot_be_cancelled(account, invoice):
     assert account.post(f"/invoices/{invoice['id']}/cancel").status_code == 409
 
 
-def test_monthly_revenue_uses_payment_dates_of_this_year(account, invoice):
+def test_monthly_revenue_covers_the_last_twelve_months(account, invoice):
     today = date.today()
     pay(account, invoice, 3000)
+    # Même mois de l'an dernier : juste avant la période affichée.
     pay(account, invoice, 2000, paid_on=today.replace(year=today.year - 1, day=1).isoformat())
 
-    assert account.get("/dashboard/").json()["monthly_revenue"] == [[today.month, 3000]]
+    assert account.get("/dashboard/").json()["monthly_revenue"] == [[f"{today:%Y-%m}", 3000]]

@@ -4,7 +4,7 @@ from fastapi import APIRouter, Depends
 
 from sqlalchemy.orm import Session
 
-from sqlalchemy import func, extract
+from sqlalchemy import func
 
 from app.db.session import get_db
 
@@ -53,22 +53,21 @@ def dashboard(
 
     unpaid = total_invoiced - total_paid
 
-    # Encaissements de l'année en cours, au mois où l'argent a été reçu.
-    month = extract("month", Payment.paid_on)
+    # Encaissements des douze derniers mois, au mois où l'argent a été reçu.
+    today = date.today()
+    first_month = date(
+        today.year if today.month == 12 else today.year - 1, today.month % 12 + 1, 1
+    )
+    month = func.to_char(Payment.paid_on, "YYYY-MM")
 
-    monthly_revenue_rows = (
+    monthly_revenue = (
         db.query(month, func.sum(Payment.amount))
         .join(Payment.invoice)
-        .filter(
-            Invoice.user_id == current_user.id,
-            extract("year", Payment.paid_on) == date.today().year,
-        )
+        .filter(Invoice.user_id == current_user.id, Payment.paid_on >= first_month)
         .group_by(month)
         .order_by(month)
         .all()
     )
-
-    monthly_revenue = [[int(number), float(total or 0)] for number, total in monthly_revenue_rows]
 
     return {
         "clients": clients_count,
@@ -76,5 +75,5 @@ def dashboard(
         "total_invoiced": total_invoiced,
         "total_paid": total_paid,
         "unpaid": unpaid,
-        "monthly_revenue": monthly_revenue,
+        "monthly_revenue": [[number, total] for number, total in monthly_revenue],
     }

@@ -40,6 +40,16 @@ Revenir en arrière:
 alembic downgrade base
 ```
 
+## Compte de démonstration
+
+Remplit un compte à part avec des factures fictives, sans toucher aux autres. Relancez la commande pour le remettre à neuf.
+
+```bash
+docker compose exec api python -m app.scripts.demo --whatsapp "votre numéro"
+```
+
+Votre numéro est donné à tous les clients fictifs : les relances d'essai s'ouvrent vers vous. Le mot de passe est connu de tous ceux qui lisent ce code : n'utilisez cette commande que sur votre poste.
+
 ## Tests
 
 Les tests vident leur base : utilisez une base dédiée, dont le nom finit par `_test`.
