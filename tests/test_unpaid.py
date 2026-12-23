@@ -79,3 +79,25 @@ def test_pdf_with_dates(account):
     invoice = add_dated(account, add_client(account), day(-3))
     response = account.get(f"/invoices/{invoice['id']}/pdf")
     assert response.content.startswith(b"%PDF")
+
+
+def test_due_date_can_be_set_changed_and_removed(account):
+    invoice = add_dated(account, add_client(account), None)
+    url = f"/invoices/{invoice['id']}/due-date"
+
+    assert account.patch(url, json={"due_date": day(-4)}).json()["days_late"] == 4
+    assert account.patch(url, json={"due_date": day(4)}).json()["days_late"] == 0
+    assert account.patch(url, json={"due_date": None}).json()["due_date"] is None
+
+
+def test_due_date_change_is_refused(make_account, account):
+    client_id = add_client(account)
+    url = f"/invoices/{add_dated(account, client_id, None)['id']}/due-date"
+
+    assert account.patch(url, json={"due_date": day(-61)}).status_code == 409
+    assert account.patch(url, json={}).status_code == 422
+    other = make_account("90000002")
+    assert other.patch(url, json={"due_date": day(1)}).status_code == 404
+
+    account.post(url.replace("due-date", "pay"), json={"amount": 10000})
+    assert account.patch(url, json={"due_date": day(1)}).status_code == 409

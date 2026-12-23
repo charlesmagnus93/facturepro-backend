@@ -12,13 +12,20 @@ from app.core.dependencies import get_current_user
 
 from app.core.exceptions import (
     DuplicateInvoiceNumberError,
+    InvalidDueDateError,
     InvalidPaymentError,
     NotFoundError,
 )
 
-from app.schemas.invoice import InvoiceCreate, InvoiceResponse, InvoicePayment
+from app.schemas.invoice import (
+    InvoiceCreate,
+    InvoiceDueDate,
+    InvoicePayment,
+    InvoiceResponse,
+)
 
 from app.services.invoice_service import (
+    change_due_date,
     create_new_invoice,
     list_invoices,
     list_unpaid_invoices,
@@ -75,6 +82,27 @@ def download_pdf(
         media_type="application/pdf",
         headers={"Content-Disposition": f"inline; filename=invoice-{invoice_id}.pdf"},
     )
+
+
+@router.patch("/{invoice_id}/due-date", response_model=InvoiceResponse)
+def update_due_date(
+    invoice_id: int,
+    payload: InvoiceDueDate,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+
+    try:
+
+        return change_due_date(db, invoice_id, current_user.id, payload.due_date)
+
+    except NotFoundError as e:
+
+        raise HTTPException(status_code=404, detail=str(e))
+
+    except InvalidDueDateError as e:
+
+        raise HTTPException(status_code=409, detail=str(e))
 
 
 @router.post("/{invoice_id}/pay")

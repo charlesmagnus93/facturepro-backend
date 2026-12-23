@@ -1,3 +1,4 @@
+{% macro amount(value) %}{{ "{:,.0f}".format(value).replace(",", "\u00a0") }}&nbsp;FCFA{% endmacro %}
 <!DOCTYPE html>
 <html lang="fr">
 <head>
@@ -274,8 +275,8 @@
             <tr>
                 <td>{{ item.description }}</td>
                 <td>{{ item.quantity }}</td>
-                <td>{{ "{:,.0f}".format(item.unit_price) }} FCFA</td>
-                <td>{{ "{:,.0f}".format(item.total_price) }} FCFA</td>
+                <td>{{ amount(item.unit_price) }}</td>
+                <td>{{ amount(item.total_price) }}</td>
             </tr>
             {% endfor %}
         </tbody>
@@ -286,20 +287,20 @@
             {% if amount_paid > 0 %}
             <div class="totals-row">
                 <span class="label">Sous-total</span>
-                <span class="value">{{ "{:,.0f}".format(total_amount) }} FCFA</span>
+                <span class="value">{{ amount(total_amount) }}</span>
             </div>
             <div class="totals-row">
                 <span class="label">Deja paye</span>
-                <span class="value">{{ "{:,.0f}".format(amount_paid) }} FCFA</span>
+                <span class="value">{{ amount(amount_paid) }}</span>
             </div>
             <div class="totals-row main">
                 <span class="label">Reste a payer</span>
-                <span class="value">{{ "{:,.0f}".format(total_amount - amount_paid) }} FCFA</span>
+                <span class="value">{{ amount(total_amount - amount_paid) }}</span>
             </div>
             {% else %}
             <div class="totals-row main">
                 <span class="label">Total</span>
-                <span class="value">{{ "{:,.0f}".format(total_amount) }} FCFA</span>
+                <span class="value">{{ amount(total_amount) }}</span>
             </div>
             {% endif %}
         </div>

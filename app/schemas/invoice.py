@@ -86,5 +86,10 @@ class InvoiceResponse(BaseModel):
         from_attributes = True
 
 
+class InvoiceDueDate(BaseModel):
+    # Obligatoire mais peut valoir null, pour retirer l'échéance.
+    due_date: Optional[date]
+
+
 class InvoicePayment(BaseModel):
     amount: float = Field(gt=0, allow_inf_nan=False)

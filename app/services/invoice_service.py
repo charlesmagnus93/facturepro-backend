@@ -21,6 +21,7 @@ from app.utils.invoice import generate_invoice_number, lock_account
 
 from app.core.exceptions import (
     DuplicateInvoiceNumberError,
+    InvalidDueDateError,
     InvalidPaymentError,
     NotFoundError,
 )
@@ -95,6 +96,27 @@ def generate_invoice_pdf_service(db: Session, invoice_id: int, user_id: int):
     pdf = generate_invoice_pdf(invoice)
 
     return pdf
+
+
+def change_due_date(db: Session, invoice_id: int, user_id: int, due_date: date | None):
+
+    invoice = get_invoice_for_update(db, invoice_id, user_id)
+
+    if not invoice:
+        raise NotFoundError("Facture introuvable.")
+
+    if invoice.status in (InvoiceStatus.PAID, InvoiceStatus.CANCELLED):
+        raise InvalidDueDateError("Cette facture n'est plus à encaisser.")
+
+    if due_date and due_date < invoice.issue_date:
+        raise InvalidDueDateError(
+            "L'échéance ne peut pas précéder la date de la facture "
+            f"({invoice.issue_date:%d/%m/%Y})."
+        )
+
+    invoice.due_date = due_date
+
+    return update_invoice(db, invoice)
 
 
 def register_invoice_payment(db: Session, invoice_id: int, user_id: int, amount: float):
