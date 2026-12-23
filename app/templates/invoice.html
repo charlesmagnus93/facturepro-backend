@@ -210,6 +210,11 @@
             color: #991b1b;
         }
 
+        .status-cancelled {
+            background: #e5e7eb;
+            color: #374151;
+        }
+
         .status-partial {
             background: #fef9c3;
             color: #854d0e;
@@ -243,6 +248,8 @@
                 <span class="status-badge status-paid">PAYEE</span>
             {% elif status == "partially_paid" %}
                 <span class="status-badge status-partial">PARTIELLEMENT PAYEE</span>
+            {% elif status == "cancelled" %}
+                <span class="status-badge status-cancelled">ANNULEE</span>
             {% else %}
                 <span class="status-badge status-pending">EN ATTENTE</span>
             {% endif %}
@@ -289,6 +296,12 @@
                 <span class="label">Sous-total</span>
                 <span class="value">{{ amount(total_amount) }}</span>
             </div>
+            {% for payment in payments %}
+            <div class="totals-row">
+                <span class="label">Versement du {{ payment.paid_on.strftime("%d/%m/%Y") }}</span>
+                <span class="value">{{ amount(payment.amount) }}</span>
+            </div>
+            {% endfor %}
             <div class="totals-row">
                 <span class="label">Deja paye</span>
                 <span class="value">{{ amount(amount_paid) }}</span>

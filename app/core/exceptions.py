@@ -6,6 +6,10 @@ class InvalidPaymentError(Exception):
     """Le paiement demandé n'est pas acceptable pour cette facture."""
 
 
+class InvalidCancellationError(Exception):
+    """La facture ne peut pas être annulée dans son état actuel."""
+
+
 class InvalidDueDateError(Exception):
     """L'échéance demandée ne convient pas à cette facture."""
 

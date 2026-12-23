@@ -49,6 +49,7 @@ class Invoice(Base):
 
     user_id = Column(Integer, ForeignKey("users.id"), nullable=False)
 
+    # Somme des versements, recalculée à chaque ajout ou retrait.
     amount_paid = Column(Float, default=0)
 
     paid_at = Column(DateTime, nullable=True)
@@ -58,6 +59,13 @@ class Invoice(Base):
     owner = relationship("User")
 
     items = relationship("InvoiceItem", back_populates="invoice", cascade="all, delete")
+
+    payments = relationship(
+        "Payment",
+        back_populates="invoice",
+        cascade="all, delete-orphan",
+        order_by="[Payment.paid_on, Payment.id]",
+    )
 
     @property
     def remaining(self) -> float:

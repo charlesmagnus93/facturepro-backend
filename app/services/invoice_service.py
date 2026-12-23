@@ -4,6 +4,7 @@ from datetime import date, datetime
 
 from app.models.invoice import Invoice
 from app.models.invoice_item import InvoiceItem
+from app.models.payment import Payment
 
 from app.repositories.invoice_repository import (
     create_invoice,
@@ -21,6 +22,7 @@ from app.utils.invoice import generate_invoice_number, lock_account
 
 from app.core.exceptions import (
     DuplicateInvoiceNumberError,
+    InvalidCancellationError,
     InvalidDueDateError,
     InvalidPaymentError,
     NotFoundError,
@@ -119,7 +121,7 @@ def change_due_date(db: Session, invoice_id: int, user_id: int, due_date: date |
     return update_invoice(db, invoice)
 
 
-def register_invoice_payment(db: Session, invoice_id: int, user_id: int, amount: float):
+def register_invoice_payment(db: Session, invoice_id: int, user_id: int, payload):
 
     invoice = get_invoice_for_update(db, invoice_id, user_id)
 
@@ -129,23 +131,54 @@ def register_invoice_payment(db: Session, invoice_id: int, user_id: int, amount:
     if invoice.status == InvoiceStatus.CANCELLED:
         raise InvalidPaymentError("Cette facture est annulée.")
 
-    already_paid = invoice.amount_paid or 0
-    remaining = round((invoice.total_amount or 0) - already_paid, 2)
+    amount = round(payload.amount, 2)
 
-    if remaining <= 0:
+    if invoice.remaining <= 0:
         raise InvalidPaymentError("Cette facture est déjà payée.")
 
-    if round(amount, 2) <= 0:
+    if amount <= 0:
         raise InvalidPaymentError("Le montant doit être supérieur à zéro.")
 
-    if round(amount, 2) > remaining:
+    if amount > invoice.remaining:
         raise InvalidPaymentError(
-            f"Le montant dépasse le reste à payer ({remaining:.2f} FCFA)."
+            f"Le montant dépasse le reste à payer ({invoice.remaining:.2f} FCFA)."
         )
 
-    invoice.amount_paid = round(already_paid + amount, 2)
+    invoice.payments.append(
+        Payment(
+            amount=amount,
+            paid_on=payload.paid_on or date.today(),
+            method=payload.method.value if payload.method else None,
+        )
+    )
 
-    if invoice.amount_paid >= round(invoice.total_amount, 2):
+    refresh_paid_state(invoice)
+
+    return update_invoice(db, invoice)
+
+
+def remove_invoice_payment(db: Session, invoice_id: int, user_id: int, payment_id: int):
+
+    invoice = get_invoice_for_update(db, invoice_id, user_id)
+
+    payment = invoice and next((p for p in invoice.payments if p.id == payment_id), None)
+
+    if not payment:
+        raise NotFoundError("Versement introuvable.")
+
+    invoice.payments.remove(payment)
+
+    refresh_paid_state(invoice)
+
+    return update_invoice(db, invoice)
+
+
+def refresh_paid_state(invoice: Invoice):
+    """Recalcule le cumul versé et le statut d'après les versements."""
+
+    invoice.amount_paid = round(sum(p.amount for p in invoice.payments), 2)
+
+    if invoice.remaining <= 0:
 
         invoice.status = InvoiceStatus.PAID
 
@@ -153,8 +186,28 @@ def register_invoice_payment(db: Session, invoice_id: int, user_id: int, amount:
 
     else:
 
-        invoice.status = InvoiceStatus.PARTIALLY_PAID
+        invoice.status = (
+            InvoiceStatus.PARTIALLY_PAID if invoice.payments else InvoiceStatus.PENDING
+        )
 
-    update_invoice(db, invoice)
+        invoice.paid_at = None
 
-    return invoice
+
+def cancel_invoice(db: Session, invoice_id: int, user_id: int):
+
+    invoice = get_invoice_for_update(db, invoice_id, user_id)
+
+    if not invoice:
+        raise NotFoundError("Facture introuvable.")
+
+    if invoice.status == InvoiceStatus.CANCELLED:
+        raise InvalidCancellationError("Cette facture est déjà annulée.")
+
+    if invoice.payments:
+        raise InvalidCancellationError(
+            "Cette facture a reçu un versement. Supprimez-le avant de l'annuler."
+        )
+
+    invoice.status = InvoiceStatus.CANCELLED
+
+    return update_invoice(db, invoice)

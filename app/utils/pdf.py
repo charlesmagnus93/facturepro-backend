@@ -32,6 +32,7 @@ def generate_invoice_pdf(invoice):
         client_email=client.email or "",
         items=invoice.items,
         total_amount=invoice.total_amount or 0,
+        payments=invoice.payments,
         amount_paid=invoice.amount_paid or 0,
     )
 

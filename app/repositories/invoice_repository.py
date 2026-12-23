@@ -5,6 +5,16 @@ from app.models.invoice import Invoice
 from app.enums.invoice_status import InvoiceStatus
 
 
+def listed_with():
+    """Relations affichées dans les listes, à charger d'avance."""
+
+    return (
+        joinedload(Invoice.client),
+        selectinload(Invoice.items),
+        selectinload(Invoice.payments),
+    )
+
+
 def create_invoice(db: Session, invoice: Invoice):
 
     db.add(invoice)
@@ -18,7 +28,7 @@ def get_invoices(db: Session, user_id: int):
 
     return (
         db.query(Invoice)
-        .options(joinedload(Invoice.client), selectinload(Invoice.items))
+        .options(*listed_with())
         .filter(Invoice.user_id == user_id)
         .order_by(Invoice.id.desc())
         .all()
@@ -30,7 +40,7 @@ def get_unpaid_invoices(db: Session, user_id: int):
 
     return (
         db.query(Invoice)
-        .options(joinedload(Invoice.client), selectinload(Invoice.items))
+        .options(*listed_with())
         .filter(
             Invoice.user_id == user_id,
             Invoice.status.notin_([InvoiceStatus.PAID, InvoiceStatus.CANCELLED]),

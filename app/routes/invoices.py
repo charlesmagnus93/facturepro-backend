@@ -12,6 +12,7 @@ from app.core.dependencies import get_current_user
 
 from app.core.exceptions import (
     DuplicateInvoiceNumberError,
+    InvalidCancellationError,
     InvalidDueDateError,
     InvalidPaymentError,
     NotFoundError,
@@ -25,12 +26,14 @@ from app.schemas.invoice import (
 )
 
 from app.services.invoice_service import (
+    cancel_invoice,
     change_due_date,
     create_new_invoice,
     list_invoices,
     list_unpaid_invoices,
     generate_invoice_pdf_service,
     register_invoice_payment,
+    remove_invoice_payment,
 )
 
 router = APIRouter(prefix="/invoices", tags=["Invoices"])
@@ -116,7 +119,7 @@ def pay_invoice(
     try:
 
         invoice = register_invoice_payment(
-            db=db, invoice_id=invoice_id, user_id=current_user.id, amount=payload.amount
+            db=db, invoice_id=invoice_id, user_id=current_user.id, payload=payload
         )
 
     except NotFoundError as e:
@@ -132,3 +135,40 @@ def pay_invoice(
         "invoice_status": invoice.status,
         "amount_paid": invoice.amount_paid,
     }
+
+
+@router.delete("/{invoice_id}/payments/{payment_id}", response_model=InvoiceResponse)
+def remove_payment(
+    invoice_id: int,
+    payment_id: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+
+    try:
+
+        return remove_invoice_payment(db, invoice_id, current_user.id, payment_id)
+
+    except NotFoundError as e:
+
+        raise HTTPException(status_code=404, detail=str(e))
+
+
+@router.post("/{invoice_id}/cancel", response_model=InvoiceResponse)
+def cancel(
+    invoice_id: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+
+    try:
+
+        return cancel_invoice(db, invoice_id, current_user.id)
+
+    except NotFoundError as e:
+
+        raise HTTPException(status_code=404, detail=str(e))
+
+    except InvalidCancellationError as e:
+
+        raise HTTPException(status_code=409, detail=str(e))

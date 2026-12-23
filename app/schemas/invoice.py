@@ -1,9 +1,10 @@
 from datetime import date
 from typing import List, Optional
 
-from pydantic import BaseModel, Field, model_validator
+from pydantic import BaseModel, Field, field_validator, model_validator
 
 from app.enums.invoice_status import InvoiceStatus
+from app.enums.payment_method import PaymentMethod
 
 
 class InvoiceItemCreate(BaseModel):
@@ -59,6 +60,19 @@ class InvoiceItemResponse(BaseModel):
         from_attributes = True
 
 
+class PaymentResponse(BaseModel):
+    id: int
+
+    amount: float
+
+    paid_on: date
+
+    method: Optional[PaymentMethod]
+
+    class Config:
+        from_attributes = True
+
+
 class InvoiceResponse(BaseModel):
     id: int
 
@@ -82,6 +96,8 @@ class InvoiceResponse(BaseModel):
 
     items: List[InvoiceItemResponse]
 
+    payments: List[PaymentResponse]
+
     class Config:
         from_attributes = True
 
@@ -93,3 +109,14 @@ class InvoiceDueDate(BaseModel):
 
 class InvoicePayment(BaseModel):
     amount: float = Field(gt=0, allow_inf_nan=False)
+
+    paid_on: Optional[date] = None
+
+    method: Optional[PaymentMethod] = None
+
+    @field_validator("paid_on")
+    @classmethod
+    def paid_on_is_not_in_the_future(cls, value):
+        if value and value > date.today():
+            raise ValueError("La date du versement ne peut pas être dans le futur.")
+        return value

@@ -1,3 +1,5 @@
+from datetime import date
+
 from fastapi import APIRouter, Depends
 
 from sqlalchemy.orm import Session
@@ -10,7 +12,11 @@ from app.models.invoice import Invoice
 
 from app.models.client import Client
 
+from app.models.payment import Payment
+
 from app.models.user import User
+
+from app.enums.invoice_status import InvoiceStatus
 
 from app.core.dependencies import get_current_user
 
@@ -30,7 +36,10 @@ def dashboard(
 
     total_invoiced = (
         db.query(func.sum(Invoice.total_amount))
-        .filter(Invoice.user_id == current_user.id)
+        .filter(
+            Invoice.user_id == current_user.id,
+            Invoice.status != InvoiceStatus.CANCELLED,
+        )
         .scalar()
         or 0
     )
@@ -44,14 +53,22 @@ def dashboard(
 
     unpaid = total_invoiced - total_paid
 
+    # Encaissements de l'année en cours, au mois où l'argent a été reçu.
+    month = extract("month", Payment.paid_on)
+
     monthly_revenue_rows = (
-        db.query(extract("month", Invoice.created_at), func.sum(Invoice.amount_paid))
-        .filter(Invoice.user_id == current_user.id)
-        .group_by(extract("month", Invoice.created_at))
+        db.query(month, func.sum(Payment.amount))
+        .join(Payment.invoice)
+        .filter(
+            Invoice.user_id == current_user.id,
+            extract("year", Payment.paid_on) == date.today().year,
+        )
+        .group_by(month)
+        .order_by(month)
         .all()
     )
 
-    monthly_revenue = [[int(month), float(total or 0)] for month, total in monthly_revenue_rows]
+    monthly_revenue = [[int(number), float(total or 0)] for number, total in monthly_revenue_rows]
 
     return {
         "clients": clients_count,

@@ -43,7 +43,7 @@ def schema():
 def clean_tables(schema):
     with engine.begin() as connection:
         connection.execute(
-            text("TRUNCATE invoice_items, invoices, clients, users RESTART IDENTITY")
+            text("TRUNCATE payments, invoice_items, invoices, clients, users RESTART IDENTITY")
         )
 
 
